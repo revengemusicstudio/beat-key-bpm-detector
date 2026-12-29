@@ -1,0 +1,30 @@
+name: Build macOS VST3 & AU
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-macos:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure CMake
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+
+      - name: Build VST3 and AU
+        run: cmake --build build --config Release -j
+
+      - name: Package Plugins
+        run: |
+          mkdir -p dist
+          find build -name "*.vst3" -maxdepth 6 -exec cp -R {} dist/ \;
+          find build -name "*.component" -maxdepth 6 -exec cp -R {} dist/ \;
+          ditto -c -k --sequesterRsrc --keepParent dist BeatKeyBpmDetector-macOS.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BeatKeyBpmDetector-macOS
+          path: BeatKeyBpmDetector-macOS.zip
